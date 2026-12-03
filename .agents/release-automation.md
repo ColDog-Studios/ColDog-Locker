@@ -64,6 +64,8 @@ For `main` and manual dispatch:
 
 The release job alone uses `contents: write` so it can create tags and GitHub Releases. It also has `id-token: write` and `attestations: write` for short-lived signed provenance; build jobs retain read-only repository permission.
 
+In both Packages and Release, the Windows native service-test step sets `COLDOG_LOCKER_DATA_HOME` under `RUNNER_TEMP` so it can run before installer validation without creating application data in the installer test account's normal profile. The installed Windows validation still requires those profile paths to be absent before it starts. The macOS validator records the installed GUI executable's identity and Mach-O loader details after installation, before launching it, and after a launch failure.
+
 ## Main Branch Protection
 
 The public GitHub API confirmed an active `Main Branch Rules` ruleset on the default branch on 2026-09-25. It currently:

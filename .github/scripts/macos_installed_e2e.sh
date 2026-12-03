@@ -7,12 +7,22 @@ expected_arch=${3:?Expected x64 or arm64}
 package=$(cd "$(dirname "$package")" && pwd)/$(basename "$package")
 review_scripts=$(cd "$review_scripts" && pwd)
 
+describe_gui_executable() {
+  local phase=$1 executable=$2
+  echo "Installed GUI executable $phase: $executable"
+  stat -f 'inode=%i mode=%Sp size=%z' "$executable" || return 0
+  file "$executable" || true
+  otool -L "$executable" || true
+  otool -l "$executable" | awk '/LC_LOAD_DYLINKER/ { print; getline; print; getline; print }' || true
+}
+
 signature=$(pkgutil --check-signature "$package" 2>&1 || true)
 grep -qi 'no signature' <<<"$signature"
 
 sudo installer -pkg "$package" -target /
 cli=/usr/local/bin/cdlocker
 gui='/Applications/ColDog Locker.app/Contents/MacOS/ColDogLocker'
+describe_gui_executable 'after package installation' "$gui"
 [[ -x "$cli" && -x "$gui" ]]
 
 actual_arch=$($cli dev | awk -F': ' '/^Architecture:/ {print tolower($2)}')
@@ -24,6 +34,11 @@ esac
 
 python3 "$review_scripts/cli_e2e.py" --cli "$cli" --work-dir "$RUNNER_TEMP/cdlocker-installed-e2e"
 
+describe_gui_executable 'before launch' "$gui"
+if [[ ! -x "$gui" ]]; then
+  echo "Installed GUI executable is missing or not executable before launch: $gui" >&2
+  exit 1
+fi
 gui_log="$RUNNER_TEMP/coldog-locker-gui.log"
 "$gui" >"$gui_log" 2>&1 &
 gui_pid=$!
@@ -31,6 +46,7 @@ sleep 8
 if ! kill -0 "$gui_pid" 2>/dev/null; then
   wait "$gui_pid" || status=$?
   cat "$gui_log"
+  describe_gui_executable 'after launch failure' "$gui"
   echo "Installed GUI exited during startup with code ${status:-0}." >&2
   exit 1
 fi
