@@ -16,7 +16,7 @@ namespace ColDogStudios.ColDogLocker.Services.FileSystem
         private const int LinuxArmDirectoryOpenFlags = 0x0008C000;
         private const int DarwinDirectoryOpenFlags = 0x01100100;
 
-        private static readonly int LinuxDirectoryOpenFlags = RuntimeInformation.ProcessArchitecture is Architecture.Arm or Architecture.Arm64
+        private static readonly int _linuxDirectoryOpenFlags = RuntimeInformation.ProcessArchitecture is Architecture.Arm or Architecture.Arm64
             ? LinuxArmDirectoryOpenFlags
             : LinuxX86DirectoryOpenFlags;
 
@@ -44,7 +44,7 @@ namespace ColDogStudios.ColDogLocker.Services.FileSystem
             }
 
             var descriptor = OperatingSystem.IsLinux()
-                ? LinuxOpen(path, LinuxDirectoryOpenFlags)
+                ? LinuxOpen(path, _linuxDirectoryOpenFlags)
                 : OperatingSystem.IsMacOS()
                     ? DarwinOpen(path, DarwinDirectoryOpenFlags)
                     : throw new PlatformNotSupportedException("Directory durability is supported on Windows, Linux, and macOS.");
