@@ -80,8 +80,7 @@ Native Windows, macOS, and ARM64 launch validation is still incomplete. Review [
 
 ## Getting Started
 
-Prerelease installer assets are published from `main` on GitHub Releases for Windows, Linux, and macOS.
-You can also build from source following the instructions below.
+Prerelease installer assets are published from `main` on GitHub Releases for Windows, Linux, and macOS. Installed apps require the matching .NET 10 Runtime; see [Platform and Storage Support](docs/platform-support.md) for how to install it. You can also build from source following the instructions below.
 
 ### Prerequisites
 
@@ -279,7 +278,7 @@ Collin Laney (ColDog5044) - [@ColDog5044](https://twitter.com/ColDog5044) - coll
 
 ## Third-Party Libraries
 
-Acknowledgements are shown in **Help > About** and `cdlocker about`, in alphabetical order. The [third-party notices](THIRD-PARTY-NOTICES.md) and [component/license catalog](packaging/third-party-components.json) cover native graphics, fonts, icons and SQLite. Each installer includes a generated `THIRD-PARTY-COMPONENTS.json` with resolved package versions and hashes. Bundled .NET runtime notices also ship with every installer.
+Acknowledgements are shown in **Help > About** and `cdlocker about`, in alphabetical order. The [third-party notices](THIRD-PARTY-NOTICES.md) and [component/license catalog](packaging/third-party-components.json) cover native graphics, fonts, icons and SQLite. Each installer includes a generated `THIRD-PARTY-COMPONENTS.json` with resolved package versions and hashes. Notices covering distributed .NET app hosts also ship with every installer.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 

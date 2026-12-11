@@ -1,8 +1,15 @@
 name: Packages
 
 on:
-  # push:
-  #   branches: [ main, test, staging ]
+  pull_request:
+    branches: [ main ]
+    paths:
+      - '.github/workflows/package.yml'
+      - '.github/workflows/release.yml'
+      - '.github/scripts/**'
+      - 'ColDogLocker.*/**'
+      - 'Directory.*.props'
+      - 'packaging/**'
   workflow_dispatch:
     inputs:
       build_windows:
@@ -28,6 +35,9 @@ on:
           - Release
           - Debug
         default: Release
+
+permissions:
+  contents: read
 
 jobs:
   windows-msi:
@@ -197,7 +207,7 @@ jobs:
   macos-pkg:
     name: macOS PKG unsigned (${{ matrix.arch }})
     runs-on: ${{ matrix.runner }}
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.build_macos }}
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.build_macos }}
     strategy:
       fail-fast: false
       matrix:

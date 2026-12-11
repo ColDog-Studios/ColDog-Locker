@@ -2,7 +2,7 @@
 
 ColDog Locker includes or depends on third-party software. The packaged `THIRD-PARTY-COMPONENTS.json` records the resolved production dependency versions and package hashes for that build. Platform-specific packaging selects only the assets needed for that operating system and architecture.
 
-The installers also include `DOTNET-LICENSE.txt` and `DOTNET-THIRD-PARTY-NOTICES.txt` from the exact .NET SDK used to produce the package. Those files cover the self-contained .NET runtime and its bundled components.
+The installers also include `DOTNET-LICENSE.txt` and `DOTNET-THIRD-PARTY-NOTICES.txt` from the exact .NET SDK used to produce the package. Those files cover the .NET app hosts distributed with the application. The .NET runtime is installed separately.
 
 ## ANGLE
 

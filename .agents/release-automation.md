@@ -5,7 +5,7 @@ Release automation is wired through `.github/workflows/release.yml`.
 Current policy:
 
 - Pushes to `main` publish an automated release.
-- Other branches do not publish releases automatically.
+- Other branches do not publish releases automatically. The Packages workflow validates installer changes on pull requests targeting `main` without publishing a release.
 - `workflow_dispatch` can run the same release flow manually.
 - The active public `Main Branch Rules` ruleset protects the default branch from deletion, requires a pull request, requires test contexts including `Test Summary`, and enforces CodeQL results.
 - Package signing on every platform, including macOS notarization, is explicitly deferred by the maintainer. Packages remain unsigned; checksums and the release manifest do not authenticate a publisher.

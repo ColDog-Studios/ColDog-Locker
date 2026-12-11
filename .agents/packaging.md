@@ -24,6 +24,8 @@ The active package contents are:
 - `DOTNET-LICENSE.txt` and `DOTNET-THIRD-PARTY-NOTICES.txt` copied from the exact SDK root used for that package build.
 - The `cdlocker(1)` man page on Linux and macOS packages.
 
+Linux DEB/RPM and macOS PKG publish both entry points as framework-dependent, architecture-specific single-file app hosts. The application and its native dependencies are packaged, but the .NET shared runtime is not. Linux declares a `dotnet-runtime-10.0` package dependency. macOS users install the matching Microsoft .NET 10 Runtime separately.
+
 On macOS, the CLI is installed as `/usr/local/bin/cdlocker`, the man page is installed as `/usr/local/share/man/man1/cdlocker.1.gz`, and the GUI is installed as `/Applications/ColDog Locker.app`.
 
 Each installer/package is intentionally a combined app package. The CLI and GUI are not built or distributed as separate installers.
@@ -233,7 +235,7 @@ sudo rm -f /usr/local/bin/cdlocker
 
 ## Native dependencies
 
-DEB and RPM packages declare the .NET native runtime dependencies (glibc, C++/GCC runtime, zlib, OpenSSL 3, ICU, certificates and time-zone data) and X11/font dependencies. RPM uses shared-library capabilities rather than distro-specific package names; ICU versions are alternatives because the runtime resolves compatible ICU dynamically. Single-file embedded native libraries cannot be discovered by normal RPM ELF scanning, so explicit declarations are required.
+DEB and RPM packages require the separately serviced `dotnet-runtime-10.0` package and retain explicit native dependencies (glibc, C++/GCC runtime, zlib, OpenSSL 3, ICU, certificates and time-zone data) and X11/font dependencies. RPM uses shared-library capabilities rather than distro-specific package names; ICU versions are alternatives because the runtime resolves compatible ICU dynamically. Single-file embedded native libraries cannot be discovered by normal RPM ELF scanning, so explicit declarations are required.
 
 The declarations follow [Avalonia Linux deployment](https://docs.avaloniaui.net/docs/deployment/linux) and [.NET Linux dependencies](https://learn.microsoft.com/en-us/dotnet/core/install/linux-scripted-manual). Clean-container/VM installation still needs to validate each advertised distro and architecture. X11/XWayland must be available for the desktop UI; a container without a display can only validate CLI behavior unless an X server is started.
 

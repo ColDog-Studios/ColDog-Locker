@@ -29,7 +29,7 @@ $gui = Join-Path $installRoot "ColDogLocker.exe"
 $userDataRoot = Join-Path $env:LOCALAPPDATA "ColDog Studios\ColDog Locker"
 $defaultLockerRoot = Join-Path $env:USERPROFILE "Documents\ColDog Locker"
 $marker = Join-Path $userDataRoot "preserve-on-uninstall.txt"
-$work = Join-Path $env:RUNNER_TEMP "cdlocker-installed-e2e"
+$work = Join-Path (Split-Path -Parent $defaultLockerRoot) "cdlocker-installed-e2e-$([Guid]::NewGuid().ToString('N'))"
 
 foreach ($path in @($userDataRoot, $defaultLockerRoot)) {
     if (Test-Path $path) {
@@ -63,9 +63,21 @@ if ($LASTEXITCODE -ne 0 -or $devOutput -notmatch "Architecture:\s+$ExpectedArchi
     throw "Installed CLI architecture check failed. Output:`n$devOutput"
 }
 
-python (Join-Path $scripts "cli_e2e.py") --cli $cli --work-dir $work
-if ($LASTEXITCODE -ne 0) {
-    throw "Installed CLI E2E failed with exit code $LASTEXITCODE."
+# Match the ordinary Windows CLI test's user-profile filesystem without touching the default locker directory.
+New-Item -ItemType Directory -Path $work | Out-Null
+try {
+    foreach ($path in @((Split-Path -Parent $work), $work)) {
+        $acl = Get-Acl -LiteralPath $path
+        Write-Host "Fixture ACL for '$path' (inheritance protected: $($acl.AreAccessRulesProtected)):"
+        $acl.Access | Format-Table IdentityReference, FileSystemRights, AccessControlType, IsInherited, InheritanceFlags -AutoSize | Out-Host
+    }
+    python (Join-Path $scripts "cli_e2e.py") --cli $cli --work-dir $work
+    if ($LASTEXITCODE -ne 0) {
+        throw "Installed CLI E2E failed with exit code $LASTEXITCODE."
+    }
+}
+finally {
+    Remove-Item -LiteralPath $work -Recurse -Force
 }
 
 $guiLog = Join-Path $env:RUNNER_TEMP "coldog-locker-gui.log"
