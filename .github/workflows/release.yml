@@ -173,6 +173,8 @@ jobs:
       run: dotnet restore ColDogLocker.Installer.Windows/ColDogLocker.Installer.Windows.wixproj
 
     - name: Run native service tests
+      env:
+        COLDOG_LOCKER_DATA_HOME: ${{ runner.temp }}\cdlocker-native-service-tests
       run: dotnet test ColDogLocker.Services.Tests/ColDogLocker.Services.Tests.csproj --configuration "${{ env.CONFIGURATION }}" --verbosity normal
 
     - name: Build upgrade baseline MSI and setup EXE

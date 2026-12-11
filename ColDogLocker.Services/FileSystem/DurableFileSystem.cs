@@ -11,8 +11,14 @@ namespace ColDogStudios.ColDogLocker.Services.FileSystem
     internal static class DurableFileSystem
     {
         private const uint MoveFileWriteThrough = 0x00000008;
-        private const int LinuxDirectoryOpenFlags = 0x000B0000;
+        // O_DIRECTORY and O_NOFOLLOW have different values on Linux ARM and x86.
+        private const int LinuxX86DirectoryOpenFlags = 0x000B0000;
+        private const int LinuxArmDirectoryOpenFlags = 0x0008C000;
         private const int DarwinDirectoryOpenFlags = 0x01100100;
+
+        private static readonly int _linuxDirectoryOpenFlags = RuntimeInformation.ProcessArchitecture is Architecture.Arm or Architecture.Arm64
+            ? LinuxArmDirectoryOpenFlags
+            : LinuxX86DirectoryOpenFlags;
 
         internal static void FlushDirectoryTree(string root)
         {
@@ -38,7 +44,7 @@ namespace ColDogStudios.ColDogLocker.Services.FileSystem
             }
 
             var descriptor = OperatingSystem.IsLinux()
-                ? LinuxOpen(path, LinuxDirectoryOpenFlags)
+                ? LinuxOpen(path, _linuxDirectoryOpenFlags)
                 : OperatingSystem.IsMacOS()
                     ? DarwinOpen(path, DarwinDirectoryOpenFlags)
                     : throw new PlatformNotSupportedException("Directory durability is supported on Windows, Linux, and macOS.");
