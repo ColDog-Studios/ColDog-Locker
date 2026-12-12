@@ -28,7 +28,7 @@ Prerequisite:
 dotnet --version
 ```
 
-Install the .NET 10 SDK or a newer SDK that supports targeting .NET 10. There is no exact SDK pin; the .NET CLI uses your installed SDK normally.
+Install the .NET 10 SDK. The repository's [global.json](../global.json) sets the minimum version and allows newer stable .NET 10 SDKs.
 
 Build everything:
 

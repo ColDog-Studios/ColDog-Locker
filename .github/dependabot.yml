@@ -34,3 +34,12 @@ updates:
       release-note-tooling:
         patterns:
           - "*"
+
+  # Keep the SDK current within the .NET 10 LTS line.
+  - package-ecosystem: "dotnet-sdk"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]

@@ -84,7 +84,7 @@ Prerelease installer assets are published from `main` on GitHub Releases for Win
 
 ### Prerequisites
 
-- [![.Net][.Net-shield]][.Net-url] .NET 10 SDK or a newer SDK that supports targeting .NET 10
+- [![.Net][.Net-shield]][.Net-url] .NET 10 SDK (see `global.json` for the minimum version)
 
 ```bash
 dotnet --version
