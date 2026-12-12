@@ -4,7 +4,9 @@ import hashlib
 import io
 import json
 from pathlib import Path
+import subprocess
 import sys
+import tempfile
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -53,6 +55,25 @@ class RuntimeMetadataTests(unittest.TestCase):
             self.assertEqual(wix["DotNetRuntimeDownloadUrl"], component["url"])
             self.assertEqual(wix["DotNetRuntimeSha512"], component["hash"])
             self.assertEqual(wix["DotNetRuntimeSize"], len(self.installer[arch]))
+
+    def test_cli_writes_each_wix_definition_on_a_separate_line(self):
+        snapshot = resolver.select_release(self.feed, resolver.ARCHES)
+        for arch in resolver.ARCHES:
+            snapshot["payloads"][arch]["size"] = len(self.installer[arch])
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "snapshot.json"
+            path.write_text(json.dumps(snapshot), encoding="utf-8")
+            for arch in resolver.ARCHES:
+                with self.subTest(arch=arch):
+                    result = subprocess.run(
+                        [sys.executable, resolver.__file__, "--architecture", arch, "--snapshot", str(path)],
+                        check=True, text=True, capture_output=True,
+                    )
+                    expected = resolver.wix_definitions(snapshot, arch)
+                    self.assertEqual(dict(line.split("=", 1) for line in result.stdout.splitlines()),
+                                     {key: str(value) for key, value in expected.items()})
+                    self.assertEqual(len(result.stdout.splitlines()), 5)
+                    self.assertNotIn(";", result.stdout)
 
     def test_other_channels_previews_and_vulnerable_patches_rejected(self):
         for version in ("11.0.1", "10.0.16-preview.1", "10.0.15", "10.0.16;malicious"):

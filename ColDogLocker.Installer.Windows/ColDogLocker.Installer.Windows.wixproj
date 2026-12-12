@@ -75,11 +75,11 @@
       <_RuntimeSnapshotArgument Condition="'$(COLDOG_DOTNET_RUNTIME_METADATA)' != ''">--snapshot &quot;$(COLDOG_DOTNET_RUNTIME_METADATA)&quot;</_RuntimeSnapshotArgument>
     </PropertyGroup>
     <Exec Command='python "$(RepoRoot).github/scripts/resolve_windows_runtime.py" --architecture "$(PackageArchitecture)" $(_RuntimeSnapshotArgument)' ConsoleToMSBuild="true" StandardOutputImportance="low">
-      <Output TaskParameter="ConsoleOutput" PropertyName="_RuntimeBundleConstants" />
+      <Output TaskParameter="ConsoleOutput" ItemName="_RuntimeBundleConstants" />
     </Exec>
-    <Error Condition="'$(_RuntimeBundleConstants)' == ''" Text="Unable to resolve verified .NET 10 Runtime metadata." />
+    <Error Condition="'@(_RuntimeBundleConstants->Count())' != '5'" Text="Unable to resolve verified .NET 10 Runtime metadata." />
     <PropertyGroup>
-      <DefineConstants>$(DefineConstants);$(_RuntimeBundleConstants)</DefineConstants>
+      <DefineConstants>$(DefineConstants);@(_RuntimeBundleConstants)</DefineConstants>
     </PropertyGroup>
   </Target>
 

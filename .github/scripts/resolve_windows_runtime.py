@@ -136,7 +136,9 @@ def main():
         else:
             snapshot = (json.loads(args.snapshot.read_text(encoding="utf-8"))
                         if args.snapshot else resolve((args.architecture,)))
-            print(";".join(f"{key}={value}" for key, value in wix_definitions(snapshot, args.architecture).items()))
+            # MSBuild Exec preserves each stdout line as one escaped item.
+            for key, value in wix_definitions(snapshot, args.architecture).items():
+                print(f"{key}={value}")
     except (OSError, ValueError, KeyError, TypeError) as error:
         print(f"Could not resolve .NET 10 Windows setup prerequisite: {error}", file=sys.stderr)
         return 1
