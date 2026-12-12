@@ -11,17 +11,6 @@
     <Platform Condition="'$(PackageArchitecture)' == 'arm64'">arm64</Platform>
     <DotNetPlatform Condition="'$(PackageArchitecture)' == 'x64'">x64</DotNetPlatform>
     <DotNetPlatform Condition="'$(PackageArchitecture)' == 'arm64'">arm64</DotNetPlatform>
-    <!-- WiX remote EXE payloads are pinned so Burn can verify the downloaded runtime. -->
-    <DotNetRuntimeVersion>10.0.13</DotNetRuntimeVersion>
-    <DotNetRuntimeFileName Condition="'$(PackageArchitecture)' == 'x64'">dotnet-runtime-$(DotNetRuntimeVersion)-win-x64.exe</DotNetRuntimeFileName>
-    <DotNetRuntimeFileName Condition="'$(PackageArchitecture)' == 'arm64'">dotnet-runtime-$(DotNetRuntimeVersion)-win-arm64.exe</DotNetRuntimeFileName>
-    <DotNetRuntimeDownloadUrl Condition="'$(PackageArchitecture)' == 'x64'">https://builds.dotnet.microsoft.com/dotnet/Runtime/$(DotNetRuntimeVersion)/$(DotNetRuntimeFileName)</DotNetRuntimeDownloadUrl>
-    <DotNetRuntimeDownloadUrl Condition="'$(PackageArchitecture)' == 'arm64'">https://builds.dotnet.microsoft.com/dotnet/Runtime/$(DotNetRuntimeVersion)/$(DotNetRuntimeFileName)</DotNetRuntimeDownloadUrl>
-    <DotNetRuntimeSha512 Condition="'$(PackageArchitecture)' == 'x64'">44da78e619ae23e352e81fbc3a5803d78b1375dff89c176dd17a884d4e42e17850bb7adb78c799ca15b2127b67529395df1143976e33f6c8157f53bfc5a42e62</DotNetRuntimeSha512>
-    <DotNetRuntimeSha512 Condition="'$(PackageArchitecture)' == 'arm64'">c139bc5fa3e0e15ac0cd6c9200692cc7e3b161dfdb0b27f0e6910906ff8782952255559da26640f36ad74471fae91ddada1e4698b6cb6415681303bd72ed3979</DotNetRuntimeSha512>
-    <DotNetRuntimeSize Condition="'$(PackageArchitecture)' == 'x64'">30651800</DotNetRuntimeSize>
-    <DotNetRuntimeSize Condition="'$(PackageArchitecture)' == 'arm64'">28443448</DotNetRuntimeSize>
-
     <RepoRoot>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', '..'))</RepoRoot>
     <DotNetRoot>$([MSBuild]::NormalizeDirectory('$(MSBuildSDKsPath)', '..', '..', '..'))</DotNetRoot>
     <ArtifactsRoot>$([MSBuild]::NormalizeDirectory('$(RepoRoot)', 'artifacts', 'packages'))</ArtifactsRoot>
@@ -44,7 +33,7 @@
     <OutputType Condition="'$(BuildSetupBundleOnly)' == 'true'">Bundle</OutputType>
     <OutputPath>$(DistRoot)</OutputPath>
     <SuppressIces>$(SuppressIces);ICE61</SuppressIces>
-    <DefineConstants>$(DefineConstants);PublishRoot=$(InstallerPublishRoot);LicenseRtf=$(LicenseRtf);BannerBmp=$(BannerBmp);MsiVersion=$(MsiVersion);FullVersion=$(FullVersion);PackageArchitecture=$(PackageArchitecture);DotNetPlatform=$(DotNetPlatform);DotNetRuntimeFileName=$(DotNetRuntimeFileName);DotNetRuntimeDownloadUrl=$(DotNetRuntimeDownloadUrl);DotNetRuntimeSha512=$(DotNetRuntimeSha512);DotNetRuntimeSize=$(DotNetRuntimeSize);MsiPackagePath=$(MsiPackagePath);LogoPng=$(LogoPng);IconIco=$(IconIco)</DefineConstants>
+    <DefineConstants>$(DefineConstants);PublishRoot=$(InstallerPublishRoot);LicenseRtf=$(LicenseRtf);BannerBmp=$(BannerBmp);MsiVersion=$(MsiVersion);FullVersion=$(FullVersion);PackageArchitecture=$(PackageArchitecture);DotNetPlatform=$(DotNetPlatform);MsiPackagePath=$(MsiPackagePath);LogoPng=$(LogoPng);IconIco=$(IconIco)</DefineConstants>
   </PropertyGroup>
 
   <ItemGroup>
@@ -61,10 +50,6 @@
   <Target Name="ValidatePackageProperties">
     <Error Condition="'$(RuntimeIdentifier)' == ''" Text="PackageArchitecture must be x64 or arm64." />
     <Error Condition="'$(DotNetPlatform)' == ''" Text="PackageArchitecture must be x64 or arm64." />
-    <Error Condition="'$(DotNetRuntimeFileName)' == ''" Text="PackageArchitecture must be x64 or arm64." />
-    <Error Condition="'$(DotNetRuntimeDownloadUrl)' == ''" Text="PackageArchitecture must be x64 or arm64." />
-    <Error Condition="'$(DotNetRuntimeSha512)' == ''" Text="PackageArchitecture must be x64 or arm64." />
-    <Error Condition="'$(DotNetRuntimeSize)' == ''" Text="PackageArchitecture must be x64 or arm64." />
   </Target>
 
   <!-- Publish both entrypoints into one package root; packages are split by OS/arch only, not by CLI vs GUI. -->
@@ -86,6 +71,16 @@
 
   <Target Name="ValidateBundleInputs" DependsOnTargets="ValidatePackageProperties" BeforeTargets="CoreCompile" Condition="'$(BuildSetupBundleOnly)' == 'true'">
     <Error Condition="!Exists('$(MsiPackagePath)')" Text="Expected MSI was not built: $(MsiPackagePath)" />
+    <PropertyGroup>
+      <_RuntimeSnapshotArgument Condition="'$(COLDOG_DOTNET_RUNTIME_METADATA)' != ''">--snapshot &quot;$(COLDOG_DOTNET_RUNTIME_METADATA)&quot;</_RuntimeSnapshotArgument>
+    </PropertyGroup>
+    <Exec Command='python "$(RepoRoot).github/scripts/resolve_windows_runtime.py" --architecture "$(PackageArchitecture)" $(_RuntimeSnapshotArgument)' ConsoleToMSBuild="true" StandardOutputImportance="low">
+      <Output TaskParameter="ConsoleOutput" ItemName="_RuntimeBundleConstants" />
+    </Exec>
+    <Error Condition="'@(_RuntimeBundleConstants->Count())' != '5'" Text="Unable to resolve verified .NET 10 Runtime metadata." />
+    <PropertyGroup>
+      <DefineConstants>$(DefineConstants);@(_RuntimeBundleConstants)</DefineConstants>
+    </PropertyGroup>
   </Target>
 
   <Target Name="BuildSetupBundle" AfterTargets="Build" Condition="'$(BuildSetupBundleOnly)' != 'true' and '$(BuildSetupBundle)' != 'false'">

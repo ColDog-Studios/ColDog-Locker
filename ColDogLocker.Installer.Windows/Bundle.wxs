@@ -29,7 +29,7 @@
         PerMachine="yes"
         Permanent="yes"
         Vital="yes"
-        DetectCondition="DOTNET10_RUNTIME_VERSION"
+        DetectCondition="DOTNET10_RUNTIME_VERSION AND DOTNET10_RUNTIME_VERSION &gt;= v$(var.DotNetRuntimeVersion)"
         InstallArguments="/install /quiet /norestart"
         RepairArguments="/repair /quiet /norestart"
         bal:PrereqPackage="yes">
