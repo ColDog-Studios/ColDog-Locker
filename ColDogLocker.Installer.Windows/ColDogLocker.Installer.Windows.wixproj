@@ -1,4 +1,4 @@
-<Project Sdk="WixToolset.Sdk/7.0.0">
+<Project Sdk="WixToolset.Sdk">
   <PropertyGroup>
     <!-- WiX 7 OSMF EULA acceptance explicitly authorized by the maintainer. -->
     <AcceptEula>wix7</AcceptEula>
