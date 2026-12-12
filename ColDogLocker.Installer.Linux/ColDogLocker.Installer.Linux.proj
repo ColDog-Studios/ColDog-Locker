@@ -42,8 +42,9 @@
     <RemoveDir Directories="$(PublishRoot)" />
     <MakeDir Directories="$(PublishRoot);$(DistRoot)" />
 
-    <Exec Command='dotnet publish "$(RepoRoot)ColDogLocker.Cli/ColDogLocker.Cli.csproj" -c "$(Configuration)" -r "$(RuntimeIdentifier)" --self-contained true -p:Version="$(Version)" -p:InformationalVersion="$(InformationalVersion)" -p:PublishDir="$(PublishRoot)"' />
-    <Exec Command='dotnet publish "$(RepoRoot)ColDogLocker.Avalonia/ColDogLocker.Avalonia.csproj" -c "$(Configuration)" -r "$(RuntimeIdentifier)" --self-contained true -p:Version="$(Version)" -p:InformationalVersion="$(InformationalVersion)" -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:PublishDir="$(PublishRoot)"' />
+    <Exec Command='dotnet publish "$(RepoRoot)ColDogLocker.Cli/ColDogLocker.Cli.csproj" -c "$(Configuration)" -r "$(RuntimeIdentifier)" --self-contained false -p:Version="$(Version)" -p:InformationalVersion="$(InformationalVersion)" -p:PublishDir="$(PublishRoot)"' />
+    <Exec Command='dotnet publish "$(RepoRoot)ColDogLocker.Avalonia/ColDogLocker.Avalonia.csproj" -c "$(Configuration)" -r "$(RuntimeIdentifier)" --self-contained false -p:Version="$(Version)" -p:InformationalVersion="$(InformationalVersion)" -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:PublishDir="$(PublishRoot)"' />
+    <Exec Command='python3 "$(RepoRoot).github/scripts/assert_framework_dependent_bundle.py" "$(PublishRoot)cdlocker" "$(PublishRoot)ColDogLocker"' />
 
     <Copy SourceFiles="$(RepoRoot)LICENSE" DestinationFolder="$(PublishRoot)" />
     <Copy SourceFiles="$(RepoRoot)THIRD-PARTY-NOTICES.md" DestinationFolder="$(PublishRoot)" />
@@ -110,7 +111,7 @@
       <DebControlLines Include="Section: utils" />
       <DebControlLines Include="Priority: optional" />
       <DebControlLines Include="Architecture: $(DebArchitecture)" />
-      <DebControlLines Include="Depends: ca-certificates, tzdata, libc6 (&gt;= 2.28), libgcc-s1, libstdc++6, zlib1g, libssl3t64 | libssl3, libicu78 | libicu77 | libicu76 | libicu74 | libicu72 | libicu70 | libicu67, libx11-6, libice6, libsm6, libfontconfig1, libxcb1, libxrender1, libxrandr2, libxi6, libxcursor1, libxext6" />
+      <DebControlLines Include="Depends: dotnet-runtime-10.0, ca-certificates, tzdata, libc6 (&gt;= 2.28), libgcc-s1, libstdc++6, zlib1g, libssl3t64 | libssl3, libicu78 | libicu77 | libicu76 | libicu74 | libicu72 | libicu70 | libicu67, libx11-6, libice6, libsm6, libfontconfig1, libxcb1, libxrender1, libxrandr2, libxi6, libxcursor1, libxext6" />
       <DebControlLines Include="Maintainer: Collin Laney &lt;collin.laney@coldogstudios.com&gt;" />
       <DebControlLines Include="Homepage: https://github.com/ColDog-Studios/ColDog-Locker" />
       <DebControlLines Include="Description: Desktop app and CLI for managing encrypted file lockers." />
@@ -154,7 +155,7 @@
       <RpmSpecLines Include="BuildArch:      $(RpmArchitecture)" />
       <!-- Bundled single-file libraries are not visible to RPM automatic ELF scanning. -->
       <RpmSpecLines Include="AutoReqProv:    no" />
-      <RpmSpecLines Include="Requires:       ca-certificates, tzdata" />
+      <RpmSpecLines Include="Requires:       dotnet-runtime-10.0, ca-certificates, tzdata" />
       <RpmSpecLines Include="Requires:       libc.so.6(GLIBC_2.28)(64bit), libgcc_s.so.1()(64bit), libstdc++.so.6()(64bit), libz.so.1()(64bit), libssl.so.3()(64bit)" />
       <RpmSpecLines Include="Requires:       (libicuuc.so.78()(64bit) or libicuuc.so.77()(64bit) or libicuuc.so.76()(64bit) or libicuuc.so.75()(64bit) or libicuuc.so.74()(64bit) or libicuuc.so.73()(64bit) or libicuuc.so.72()(64bit) or libicuuc.so.70()(64bit) or libicuuc.so.67()(64bit))" />
       <RpmSpecLines Include="Requires:       libX11.so.6()(64bit), libICE.so.6()(64bit), libSM.so.6()(64bit), libfontconfig.so.1()(64bit), libxcb.so.1()(64bit)" />

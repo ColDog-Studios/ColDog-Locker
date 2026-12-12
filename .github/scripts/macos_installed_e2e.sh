@@ -23,7 +23,12 @@ sudo installer -pkg "$package" -target /
 cli=/usr/local/bin/cdlocker
 gui='/Applications/ColDog Locker.app/Contents/MacOS/ColDogLocker'
 describe_gui_executable 'after package installation' "$gui"
-[[ -x "$cli" && -x "$gui" ]]
+if [[ ! -x "$cli" || ! -x "$gui" ]]; then
+  echo "Installed CLI or GUI missing immediately after package installation: $cli, $gui" >&2
+  pkgutil --pkg-info com.coldogstudios.coldog-locker >&2 || true
+  pkgutil --files com.coldogstudios.coldog-locker >&2 || true
+  exit 1
+fi
 
 actual_arch=$($cli dev | awk -F': ' '/^Architecture:/ {print tolower($2)}')
 case "$expected_arch" in

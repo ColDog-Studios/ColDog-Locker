@@ -15,6 +15,7 @@
     <CliPublishRoot>$([MSBuild]::NormalizeDirectory('$(PublishRoot)', 'cli'))</CliPublishRoot>
     <GuiPublishRoot>$([MSBuild]::NormalizeDirectory('$(PublishRoot)', 'gui'))</GuiPublishRoot>
     <PackageRoot>$([MSBuild]::NormalizeDirectory('$(ArtifactsRoot)', 'work', 'macos-pkg-$(PackageArchitecture)', 'root'))</PackageRoot>
+    <ComponentPlist>$([MSBuild]::NormalizePath('$(PackageRoot)', '..', 'components.plist'))</ComponentPlist>
     <AppBundleRoot>$([MSBuild]::NormalizeDirectory('$(PackageRoot)', 'Applications', 'ColDog Locker.app'))</AppBundleRoot>
     <AppContentsRoot>$([MSBuild]::NormalizeDirectory('$(AppBundleRoot)', 'Contents'))</AppContentsRoot>
     <AppMacOsRoot>$([MSBuild]::NormalizeDirectory('$(AppContentsRoot)', 'MacOS'))</AppMacOsRoot>
@@ -38,8 +39,9 @@
     <RemoveDir Directories="$(CliPublishRoot);$(GuiPublishRoot)" />
     <MakeDir Directories="$(CliPublishRoot);$(GuiPublishRoot);$(DistRoot)" />
 
-    <Exec Command='dotnet publish "$(RepoRoot)ColDogLocker.Cli/ColDogLocker.Cli.csproj" -c "$(Configuration)" -r "$(RuntimeIdentifier)" --self-contained true -p:Version="$(Version)" -p:InformationalVersion="$(InformationalVersion)" -p:PublishDir="$(CliPublishRoot)"' />
-    <Exec Command='dotnet publish "$(RepoRoot)ColDogLocker.Avalonia/ColDogLocker.Avalonia.csproj" -c "$(Configuration)" -r "$(RuntimeIdentifier)" --self-contained true -p:Version="$(Version)" -p:InformationalVersion="$(InformationalVersion)" -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:PublishDir="$(GuiPublishRoot)"' />
+    <Exec Command='dotnet publish "$(RepoRoot)ColDogLocker.Cli/ColDogLocker.Cli.csproj" -c "$(Configuration)" -r "$(RuntimeIdentifier)" --self-contained false -p:Version="$(Version)" -p:InformationalVersion="$(InformationalVersion)" -p:PublishDir="$(CliPublishRoot)"' />
+    <Exec Command='dotnet publish "$(RepoRoot)ColDogLocker.Avalonia/ColDogLocker.Avalonia.csproj" -c "$(Configuration)" -r "$(RuntimeIdentifier)" --self-contained false -p:Version="$(Version)" -p:InformationalVersion="$(InformationalVersion)" -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:PublishDir="$(GuiPublishRoot)"' />
+    <Exec Command='python3 "$(RepoRoot).github/scripts/assert_framework_dependent_bundle.py" "$(CliPublishRoot)cdlocker" "$(GuiPublishRoot)$(BundleExecutable)"' />
   </Target>
 
   <Target Name="StageMacPackage" DependsOnTargets="PublishInstallerApps">
@@ -96,7 +98,11 @@
   <Target Name="BuildPkg" DependsOnTargets="StageMacPackage">
     <Exec Command='command -v pkgbuild' />
     <Exec Command='rm -f "$(PackageOutput)"' />
-    <Exec Command='pkgbuild --root "$(PackageRoot)" --identifier "$(PackageIdentifier)" --version "$(PackageVersionBase)" --install-location "/" --ownership recommended "$(PackageOutput)"' />
+    <!-- A matching bundle elsewhere (including the build workspace) must not divert the install. -->
+    <Exec Command='rm -f "$(ComponentPlist)"' />
+    <Exec Command='pkgbuild --analyze --root "$(PackageRoot)" "$(ComponentPlist)"' />
+    <Exec Command='/usr/libexec/PlistBuddy -c "Set :0:BundleIsRelocatable false" "$(ComponentPlist)"' />
+    <Exec Command='pkgbuild --root "$(PackageRoot)" --component-plist "$(ComponentPlist)" --identifier "$(PackageIdentifier)" --version "$(PackageVersionBase)" --install-location "/" --ownership recommended "$(PackageOutput)"' />
     <Message Importance="high" Text="Built $(PackageOutput)" />
   </Target>
 
