@@ -1,0 +1,95 @@
+<Project Sdk="WixToolset.Sdk/7.0.0">
+  <PropertyGroup>
+    <!-- WiX 7 OSMF EULA acceptance explicitly authorized by the maintainer. -->
+    <AcceptEula>wix7</AcceptEula>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <PackageArchitecture Condition="'$(PackageArchitecture)' == ''">x64</PackageArchitecture>
+    <RuntimeIdentifier Condition="'$(PackageArchitecture)' == 'x64'">win-x64</RuntimeIdentifier>
+    <RuntimeIdentifier Condition="'$(PackageArchitecture)' == 'arm64'">win-arm64</RuntimeIdentifier>
+    <Platform Condition="'$(PackageArchitecture)' == 'x64'">x64</Platform>
+    <Platform Condition="'$(PackageArchitecture)' == 'arm64'">arm64</Platform>
+    <DotNetPlatform Condition="'$(PackageArchitecture)' == 'x64'">x64</DotNetPlatform>
+    <DotNetPlatform Condition="'$(PackageArchitecture)' == 'arm64'">arm64</DotNetPlatform>
+    <RepoRoot>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', '..'))</RepoRoot>
+    <DotNetRoot>$([MSBuild]::NormalizeDirectory('$(MSBuildSDKsPath)', '..', '..', '..'))</DotNetRoot>
+    <ArtifactsRoot>$([MSBuild]::NormalizeDirectory('$(RepoRoot)', 'artifacts', 'packages'))</ArtifactsRoot>
+    <DistRoot>$([MSBuild]::NormalizeDirectory('$(ArtifactsRoot)', 'dist'))</DistRoot>
+    <InstallerPublishRoot>$([MSBuild]::NormalizeDirectory('$(ArtifactsRoot)', 'publish', '$(RuntimeIdentifier)', 'app'))</InstallerPublishRoot>
+    <InstallerPublishPath>$([System.Text.RegularExpressions.Regex]::Replace('$(InstallerPublishRoot)', '[\\/]$', ''))</InstallerPublishPath>
+    <PackageFileBase>ColDogLocker-$(Version)-win-$(PackageArchitecture)</PackageFileBase>
+    <MsiVersion>$(Version.Split('-')[0])</MsiVersion>
+    <FullVersion>$(InformationalVersion)</FullVersion>
+    <MsiPackagePath>$([MSBuild]::NormalizePath('$(DistRoot)', '$(PackageFileBase).msi'))</MsiPackagePath>
+    <BundleSourceMsiPath>$(MsiPackagePath).bundle-source</BundleSourceMsiPath>
+    <LicenseRtf>$([MSBuild]::NormalizePath('$(MSBuildThisFileDirectory)', 'License.rtf'))</LicenseRtf>
+    <BannerBmp>$([MSBuild]::NormalizePath('$(MSBuildThisFileDirectory)', 'Banner.bmp'))</BannerBmp>
+    <LogoPng>$([MSBuild]::NormalizePath('$(RepoRoot)', 'resources', 'cdlIcon.png'))</LogoPng>
+    <IconIco>$([MSBuild]::NormalizePath('$(RepoRoot)', 'resources', 'cdlIcon.ico'))</IconIco>
+
+    <OutputName Condition="'$(BuildSetupBundleOnly)' != 'true'">$(PackageFileBase)</OutputName>
+    <OutputName Condition="'$(BuildSetupBundleOnly)' == 'true'">$(PackageFileBase)-setup</OutputName>
+    <OutputType Condition="'$(BuildSetupBundleOnly)' != 'true'">Package</OutputType>
+    <OutputType Condition="'$(BuildSetupBundleOnly)' == 'true'">Bundle</OutputType>
+    <OutputPath>$(DistRoot)</OutputPath>
+    <SuppressIces>$(SuppressIces);ICE61</SuppressIces>
+    <DefineConstants>$(DefineConstants);PublishRoot=$(InstallerPublishRoot);LicenseRtf=$(LicenseRtf);BannerBmp=$(BannerBmp);MsiVersion=$(MsiVersion);FullVersion=$(FullVersion);PackageArchitecture=$(PackageArchitecture);DotNetPlatform=$(DotNetPlatform);MsiPackagePath=$(MsiPackagePath);LogoPng=$(LogoPng);IconIco=$(IconIco)</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="Product.wxs" Condition="'$(BuildSetupBundleOnly)' != 'true'" />
+    <Compile Include="Bundle.wxs" Condition="'$(BuildSetupBundleOnly)' == 'true'" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="WixToolset.Bal.wixext" />
+    <PackageReference Include="WixToolset.Netfx.wixext" />
+    <PackageReference Include="WixToolset.UI.wixext" />
+  </ItemGroup>
+
+  <Target Name="ValidatePackageProperties">
+    <Error Condition="'$(RuntimeIdentifier)' == ''" Text="PackageArchitecture must be x64 or arm64." />
+    <Error Condition="'$(DotNetPlatform)' == ''" Text="PackageArchitecture must be x64 or arm64." />
+  </Target>
+
+  <!-- Publish both entrypoints into one package root; packages are split by OS/arch only, not by CLI vs GUI. -->
+  <Target Name="PublishInstallerApps" DependsOnTargets="ValidatePackageProperties" BeforeTargets="CoreCompile" Condition="'$(BuildSetupBundleOnly)' != 'true'">
+    <RemoveDir Directories="$(InstallerPublishRoot)" />
+    <MakeDir Directories="$(InstallerPublishRoot);$(DistRoot)" />
+
+    <Exec Command='dotnet publish "$(RepoRoot)ColDogLocker.Cli/ColDogLocker.Cli.csproj" -c "$(Configuration)" -r "$(RuntimeIdentifier)" --self-contained false -m:1 -p:UseSharedCompilation=false -p:Version="$(Version)" -p:InformationalVersion="$(InformationalVersion)" -p:PublishSingleFile=false -p:PublishTrimmed=false -p:PublishDir="$(InstallerPublishPath)"' />
+    <Exec Command='dotnet publish "$(RepoRoot)ColDogLocker.Avalonia/ColDogLocker.Avalonia.csproj" -c "$(Configuration)" -r "$(RuntimeIdentifier)" --self-contained false -m:1 -p:UseSharedCompilation=false -p:Version="$(Version)" -p:InformationalVersion="$(InformationalVersion)" -p:PublishSingleFile=false -p:PublishDir="$(InstallerPublishPath)"' />
+
+    <Copy SourceFiles="$(RepoRoot)LICENSE" DestinationFolder="$(InstallerPublishRoot)" />
+    <Copy SourceFiles="$(RepoRoot)THIRD-PARTY-NOTICES.md" DestinationFolder="$(InstallerPublishRoot)" />
+    <Exec Command='python "$(RepoRoot).github/scripts/release_manifest.py" --inventory-output "$(InstallerPublishRoot)THIRD-PARTY-COMPONENTS.json"' />
+    <Copy SourceFiles="$(DotNetRoot)LICENSE.txt" DestinationFiles="$(InstallerPublishRoot)DOTNET-LICENSE.txt" />
+    <Copy SourceFiles="$(DotNetRoot)ThirdPartyNotices.txt" DestinationFiles="$(InstallerPublishRoot)DOTNET-THIRD-PARTY-NOTICES.txt" />
+    <Copy SourceFiles="$(RepoRoot)README.md" DestinationFolder="$(InstallerPublishRoot)" />
+    <Copy SourceFiles="$(RepoRoot)resources/cdlIcon.ico" DestinationFolder="$(InstallerPublishRoot)" />
+  </Target>
+
+  <Target Name="ValidateBundleInputs" DependsOnTargets="ValidatePackageProperties" BeforeTargets="CoreCompile" Condition="'$(BuildSetupBundleOnly)' == 'true'">
+    <Error Condition="!Exists('$(MsiPackagePath)')" Text="Expected MSI was not built: $(MsiPackagePath)" />
+    <PropertyGroup>
+      <_RuntimeSnapshotArgument Condition="'$(COLDOG_DOTNET_RUNTIME_METADATA)' != ''">--snapshot &quot;$(COLDOG_DOTNET_RUNTIME_METADATA)&quot;</_RuntimeSnapshotArgument>
+    </PropertyGroup>
+    <Exec Command='python "$(RepoRoot).github/scripts/resolve_windows_runtime.py" --architecture "$(PackageArchitecture)" $(_RuntimeSnapshotArgument)' ConsoleToMSBuild="true" StandardOutputImportance="low">
+      <Output TaskParameter="ConsoleOutput" PropertyName="_RuntimeBundleConstants" />
+    </Exec>
+    <Error Condition="'$(_RuntimeBundleConstants)' == ''" Text="Unable to resolve verified .NET 10 Runtime metadata." />
+    <PropertyGroup>
+      <DefineConstants>$(DefineConstants);$(_RuntimeBundleConstants)</DefineConstants>
+    </PropertyGroup>
+  </Target>
+
+  <Target Name="BuildSetupBundle" AfterTargets="Build" Condition="'$(BuildSetupBundleOnly)' != 'true' and '$(BuildSetupBundle)' != 'false'">
+    <Copy SourceFiles="$(MsiPackagePath)" DestinationFiles="$(BundleSourceMsiPath)" />
+    <MSBuild
+      Projects="$(MSBuildProjectFullPath)"
+      Targets="Build"
+      Properties="Configuration=$(Configuration);PackageArchitecture=$(PackageArchitecture);Version=$(Version);InformationalVersion=$(InformationalVersion);BuildSetupBundleOnly=true;BuildSetupBundle=false;UseSharedCompilation=false" />
+    <Copy SourceFiles="$(BundleSourceMsiPath)" DestinationFiles="$(MsiPackagePath)" />
+    <Delete Files="$(BundleSourceMsiPath)" />
+  </Target>
+</Project>

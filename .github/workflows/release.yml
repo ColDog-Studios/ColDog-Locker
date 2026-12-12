@@ -143,11 +143,33 @@ jobs:
         chmod +x ./cli-publish/cdlocker
         python3 .github/scripts/cli_e2e.py --cli ./cli-publish/cdlocker --work-dir ./cli-e2e-work
 
+  windows-runtime:
+    name: Resolve Windows .NET runtime
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+    - name: Test runtime metadata resolver
+      run: python3 -m unittest discover -s .github/scripts/tests -p test_resolve_windows_runtime.py
+
+    - name: Resolve and verify Microsoft runtime installers
+      run: python3 .github/scripts/resolve_windows_runtime.py --snapshot-output windows-dotnet-runtime.json
+
+    - name: Upload verified runtime metadata
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: windows-dotnet-runtime-metadata
+        path: windows-dotnet-runtime.json
+        if-no-files-found: error
+
   windows-packages:
     name: Windows Packages (${{ matrix.arch }})
     runs-on: ${{ matrix.runner }}
-    needs: [ version, tests ]
+    needs: [ version, tests, windows-runtime ]
     env:
+      COLDOG_DOTNET_RUNTIME_METADATA: ${{ github.workspace }}/.runtime-metadata/windows-dotnet-runtime.json
       SOURCE_DATE_EPOCH: ${{ needs.version.outputs.source_date_epoch }}
     strategy:
       fail-fast: false
@@ -163,6 +185,12 @@ jobs:
     steps:
     - name: Checkout code
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+    - name: Download verified runtime metadata
+      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      with:
+        name: windows-dotnet-runtime-metadata
+        path: .runtime-metadata
 
     - name: Setup .NET
       uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
