@@ -9,7 +9,7 @@
     <PackageVersion Include="SQLitePCLRaw.bundle_e_sqlite3" Version="3.0.5" />
 
     <!-- Test Dependencies -->
-    <PackageVersion Include="Avalonia.Headless" Version="12.2.1" />
+    <PackageVersion Include="Avalonia.Headless" Version="12.2.2" />
     <PackageVersion Include="coverlet.collector" Version="10.1.1" />
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
     <PackageVersion Include="xunit" Version="2.9.3" />
@@ -17,10 +17,10 @@
     <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.2" />
 
     <!-- UI - Avalonia -->
-    <PackageVersion Include="Avalonia" Version="12.2.1" />
-    <PackageVersion Include="Avalonia.Desktop" Version="12.2.1" />
-    <PackageVersion Include="Avalonia.Themes.Fluent" Version="12.2.1" />
-    <PackageVersion Include="Avalonia.Fonts.Inter" Version="12.2.1" />
+    <PackageVersion Include="Avalonia" Version="12.2.2" />
+    <PackageVersion Include="Avalonia.Desktop" Version="12.2.2" />
+    <PackageVersion Include="Avalonia.Themes.Fluent" Version="12.2.2" />
+    <PackageVersion Include="Avalonia.Fonts.Inter" Version="12.2.2" />
     <PackageVersion Include="Material.Icons.Avalonia" Version="3.0.2" />
 
     <!-- MVVM & DI -->
